@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Promet na Obali</title>
+<meta name="description" content="Uradna prometna obvestila, kamere in karta kolon za slovensko Istro: Markovec, izolska obvoznica, Jagodje–Valeta, Lucija–Portorož.">
+<meta name="theme-color" content="#0e5566">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f6f6,#0a171b);--card:light-dark(#fff,#11252b);--ink:light-dark(#0d1f24,#e6f0f1);--mut:light-dark(#566a70,#93a8ad);--line:light-dark(#dce6e8,#21383e);--sea:#0e5566;--sea2:#0a4250;--l0:#2f9e6b;--l1:#d9a40e;--l2:#ef7f12;--l3:#e0381f;--na:#8a9a9e;--soft:light-dark(#eaf2f3,#16313a)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h2{font-size:26px;margin-bottom:10px}
+button,select,input{font:inherit;color:inherit}
+button,.btn{min-height:44px;border-radius:12px;cursor:pointer;font-weight:600;font-size:15px}
+:focus-visible{outline:3px solid var(--l1);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.mut{color:var(--mut)}
+section{margin:22px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;border:1.5px solid var(--line);background:var(--card);text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--sea);border-color:var(--sea);color:#fff}
+.btn.fb{background:#1877f2;border-color:#1877f2;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--sea);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 0 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top h1{font-size:22px;opacity:.92}
+#refresh{background:rgba(255,255,255,.14);color:#fff;border:0;padding:0 14px;display:flex;gap:8px;align-items:center}
+#refresh.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+#band{margin-top:12px;padding:16px 0 20px;transition:background .3s}
+#band .lbl{font-size:14px;opacity:.85;font-weight:600;letter-spacing:.02em}
+#status{font:700 clamp(32px,8vw,48px)/1 "Barlow Condensed";margin-top:4px}
+#sub{margin-top:8px;font-size:15px;opacity:.95;max-width:62ch}
+#band[data-l="0"]{background:var(--sea2)}#band[data-l="1"]{background:var(--l1);color:#1d1600}#band[data-l="2"]{background:var(--l2);color:#200f00}#band[data-l="3"]{background:var(--l3)}#band[data-l=""]{background:var(--sea2)}
+
+#warn{display:none;background:#fff4dc;color:#5c3b00;border-bottom:1px solid #f0d9a8;font-size:15px;padding:10px 0}
+#warn.on{display:block}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 0}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{border-radius:14px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--na)}
+.tile b{display:block;font:700 19px/1.15 "Barlow Condensed"}
+.tile .lv{font-weight:700;font-size:15px;margin-top:4px}
+.tile small{display:block;color:var(--mut);font-size:13px;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+
+.keycams{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:700px){.keycams{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cam{position:relative;border-radius:12px;overflow:hidden;background:#000;border:0;padding:0;min-height:0;display:block;width:100%;text-align:left;color:#fff}
+.cam img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#22333a}
+.cam .cap{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 6px;background:linear-gradient(transparent,rgba(0,0,0,.75));font-size:14px;line-height:1.25}
+.cam .cap b{font-size:16px}
+.cam .tag{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);border-radius:6px;padding:1px 6px;font-size:12px}
+.cam.noimg img{visibility:hidden}.cam.noimg::after{content:'slika ni na voljo';position:absolute;inset:0;display:grid;place-items:center;color:#cfd8da;font-size:14px}
+.cam .tag.old{background:var(--l2);color:#200f00}
+.allcams{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:700px){.allcams{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.waze{margin-top:12px}
+.waze iframe{width:100%;height:min(70vh,520px);border:0;border-radius:12px;display:block;background:var(--soft)}
+
+.cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.cats button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:0 12px;min-height:38px}
+.cats button[aria-pressed=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+.ev{border-left:6px solid var(--na);padding:10px 12px;border-radius:10px;background:var(--card);border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:8px}
+.ev h3{font-size:18px}
+.ev p{margin:4px 0 0;font-size:15px}
+.ev .meta{font-size:13px;color:var(--mut);margin-top:4px}
+details.long summary{cursor:pointer;color:var(--mut);padding:8px 0;font-weight:600}
+.hist li{margin:6px 0}
+
+#embedBox{overflow:hidden;border-radius:12px;background:var(--soft)}
+#embedInner{transform-origin:0 0}
+
+form label{display:flex;gap:10px;align-items:center;min-height:40px}
+form input[type=checkbox]{width:22px;height:22px}
+input[type=time]{min-height:40px;padding:0 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);width:auto}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 12px;padding:8px 12px}
+legend{font-weight:700;padding:0 6px}
+#pushMsg{margin-top:8px}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(96vw,1100px);background:#000}
+dialog img{display:block;max-width:100%;max-height:85vh}
+dialog .bar{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:6px 10px;gap:10px}
+dialog button{background:rgba(255,255,255,.15);color:#fff;border:0;padding:0 14px}
+footer{font-size:13px;color:var(--mut);padding:20px 0 calc(env(safe-area-inset-bottom) + 30px)}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap top">
+  <h1>Promet na Obali</h1>
+  <button id="refresh" aria-label="Osveži podatke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span id="age">Osveži</span></button>
+ </div>
+ <div id="band" data-l="">
+  <div class="wrap">
+   <div class="lbl">KOPER → LUCIJA · URADNA OBVESTILA</div>
+   <div id="status">Nalagam …</div>
+   <div id="sub"></div>
+  </div>
+ </div>
+</header>
+<div id="warn"><div class="wrap" id="warnTxt"></div></div>
+
+<main class="wrap">
+ <div class="tiles" id="tiles" aria-label="Stanje odsekov po uradnih obvestilih"></div>
+
+ <section id="pogled" aria-labelledby="hPogled">
+  <h2 id="hPogled">Pred izvozom Izola</h2>
+  <p class="mut" style="margin:-4px 0 10px">Uradna obvestila o kolonah pogosto zamujajo. Pred izvozom za Šared poglej kameri Jagodje in Valeta ali Waze karto.</p>
+  <div class="keycams" id="keycams"></div>
+  <div class="row" style="margin-top:12px">
+   <button class="btn pri" id="wazeBtn" aria-expanded="false" aria-controls="waze">Pokaži kolone v živo (Waze)</button>
+   <a class="btn" id="navAlt" target="_blank" rel="noopener">Pot skozi Šared in Malijo</a>
+  </div>
+  <div class="waze" id="waze" hidden></div>
+ </section>
+
+ <section id="dogodki" aria-labelledby="hDog">
+  <h2 id="hDog">Dogodki na Obali</h2>
+  <div class="cats" id="cats" role="group" aria-label="Vrsta dogodkov"></div>
+  <div id="events"></div>
+ </section>
+
+ <section aria-labelledby="hHist">
+  <h2 id="hHist">Zadnjih 7 dni</h2>
+  <p class="mut" style="margin:-4px 0 6px">Nesreče, zapore in zastoji, ki jih je objavil promet.si, od kar aplikacija teče.</p>
+  <ul class="hist" id="hist"></ul>
+ </section>
+
+ <section id="kamere" aria-labelledby="hCam">
+  <h2 id="hCam">Vse kamere</h2>
+  <div class="allcams" id="allcams"></div>
+ </section>
+
+ <section aria-labelledby="hMap">
+  <h2 id="hMap">Prometna karta promet.si</h2>
+  <div class="card">
+   <div id="embedBox"><div id="embedInner"></div></div>
+   <p class="mut" id="embedMsg" style="margin:8px 0 0"></p>
+  </div>
+ </section>
+
+ <section id="obvestila" aria-labelledby="hPush">
+  <h2 id="hPush">Obvestila na telefon</h2>
+  <form class="card" id="pushForm">
+   <fieldset><legend>Odseki</legend><div id="pushSegs"></div></fieldset>
+   <fieldset><legend>Kaj</legend>
+    <label><input type="checkbox" id="tNesreca" checked> nesreče</label>
+    <label><input type="checkbox" id="tZapora" checked> zapore</label>
+    <label><input type="checkbox" id="tZastoj" checked> zastoji</label>
+    <label><input type="checkbox" id="tDela"> nova dela na cesti</label>
+    <label><input type="checkbox" id="tKonec" checked> ko obvestila o nesreči ali zastoju ni več</label>
+   </fieldset>
+   <fieldset><legend>Tihe ure</legend>
+    <label><input type="checkbox" id="quietOn"> brez obvestil v tem času</label>
+    <div class="row" style="align-items:center;padding:4px 0 6px 32px">od <input type="time" id="qFrom" value="22:00" aria-label="Tihe ure od"> do <input type="time" id="qTo" value="06:30" aria-label="Tihe ure do"></div>
+   </fieldset>
+   <div class="row"><button class="btn pri" id="pushSave" type="submit">Vklopi obvestila</button><button class="btn" id="pushTest" type="button" hidden>Testno obvestilo</button><button class="btn" id="pushOff" type="button" hidden>Izklopi</button></div>
+   <p id="pushMsg" class="mut" role="status"></p>
+  </form>
+ </section>
+
+ <section aria-labelledby="hLinks">
+  <h2 id="hLinks">Več</h2>
+  <div class="row">
+   <a class="btn fb" href="https://www.facebook.com/groups/prometzaobalo/" target="_blank" rel="noopener">Promet za Obalo (Facebook)</a>
+   <a class="btn" href="https://www.promet.si/sl" target="_blank" rel="noopener">promet.si</a>
+  </div>
+ </section>
+</main>
+
+<dialog id="camDlg" aria-label="Kamera">
+ <div class="bar"><span id="camCap"></span><button id="camClose">Zapri</button></div>
+ <img id="camBig" alt="">
+</dialog>
+
+<footer class="wrap">
+ Vir dogodkov in kamer: Prometno-informacijski center za državne ceste (promet.si, DARS, DRSI). Karta kolon: Waze. Aplikacija ne meri hitrosti in ne napoveduje časa vožnje; »ni uradnih obvestil« ne pomeni, da ni kolone. Nekomercialna uporaba.
+</footer>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
