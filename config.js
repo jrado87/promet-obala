@@ -1,11 +1,11 @@
-// Naslov strežnika (Cloudflare Worker). Prazno = isti strežnik kot aplikacija.
+// Naslov strežnika (Cloudflare Worker). Prazno = isti strežnik kot aplikacija. (self = deluje v strani in v service workerju)
 // Če je aplikacija na GitHub Pages, vpiši npr. 'https://promet-obala-javno.tvoje-ime.workers.dev'.
-window.PROMET_API = 'https://promet-obala-javno.jrado87.workers.dev';
+self.PROMET_API = 'https://promet-obala-javno.jrado87.workers.dev';
 
 // Uradni vključek prometne karte promet.si (regija Primorska in Notranjska, širina 720 px).
 // Zgeneriran 19. 12. 2026 za domeno jrado87.github.io na https://www.promet.si/sl/vkljucki-spletne-strani
 // Deluje samo na tej domeni. Za drugo domeno ga zgeneriraj znova in sem prepiši id in eq.
-window.PROMET_SI_EMBED = {
+self.PROMET_SI_EMBED = {
   domain: 'jrado87.github.io',
   id: 'ad939bf4-a6ed-47e5-b779-66de2e706e03',
   w: 720, h: 450,

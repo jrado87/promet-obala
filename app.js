@@ -127,9 +127,19 @@ async function pushInit() {
   }
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
-  const set = sub ? (await post('/api/push/get', { endpoint: sub.endpoint }).catch(() => ({}))).settings : null;
-  fillPushForm(set); setPushUi(!!(sub && set));
+  const local = loadLocal();
+  if (!sub) { fillPushForm(local); setPushUi(false); return; }
+  // Naročnina na telefonu obstaja. Napaka omrežja ob odpiranju ne pomeni, da so obvestila izklopljena.
+  const r = await post('/api/push/get', { endpoint: sub.endpoint }).catch(() => ({ offline: true }));
+  if (r.settings) { saveLocal(r.settings); fillPushForm(r.settings); setPushUi(true); return; }
+  fillPushForm(local); setPushUi(true);
+  if (r.offline || r.error) { $('pushMsg').textContent = 'Obvestila so vklopljena. Strežnik trenutno ne odgovarja, zato nastavitev ni bilo mogoče preveriti.'; return; }
+  // Strežnik naročnine ne pozna (npr. po menjavi naslova): tiho jo prijavi znova z zadnjimi nastavitvami.
+  const again = await post('/api/push/subscribe', { sub: sub.toJSON(), settings: local || readForm() }).catch(() => ({}));
+  if (again.ok) saveLocal(again.settings); else { setPushUi(false); $('pushMsg').textContent = 'Obvestila je treba znova vklopiti.'; }
 }
+const saveLocal = set => { try { localStorage.setItem('pushSettings', JSON.stringify(set)); } catch {} };
+const loadLocal = () => { try { return JSON.parse(localStorage.getItem('pushSettings')); } catch { return null; } };
 async function pushSave(e) {
   e.preventDefault();
   try {
@@ -139,14 +149,14 @@ async function pushSave(e) {
     if (!sub) { const { key } = await fetch(API + '/api/push/key').then(r => r.json()); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) }); }
     const r = await post('/api/push/subscribe', { sub: sub.toJSON(), settings: readForm() });
     if (!r.ok) throw new Error(r.error);
-    fillPushForm(r.settings); setPushUi(true); $('pushMsg').textContent = 'Shranjeno. Obvestila so vklopljena na tej napravi.';
+    saveLocal(r.settings); fillPushForm(r.settings); setPushUi(true); $('pushMsg').textContent = 'Shranjeno. Obvestila so vklopljena na tej napravi.';
   } catch (err) { $('pushMsg').textContent = 'Vklop ni uspel: ' + err.message; }
 }
 async function pushCall(path) {
   const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
   if (!sub) return;
   const r = await post(path, { endpoint: sub.endpoint }).catch(() => ({}));
-  if (path.endsWith('unsubscribe')) { await sub.unsubscribe(); setPushUi(false); $('pushMsg').textContent = 'Obvestila so izklopljena.'; }
+  if (path.endsWith('unsubscribe')) { await sub.unsubscribe(); try { localStorage.removeItem('pushSettings'); } catch {} setPushUi(false); $('pushMsg').textContent = 'Obvestila so izklopljena.'; }
   else $('pushMsg').textContent = r.ok ? 'Testno obvestilo je poslano.' : 'Testno obvestilo ni bilo poslano.';
 }
 

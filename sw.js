@@ -1,6 +1,8 @@
 // Service worker: aplikacija se odpre tudi brez signala in prejema push obvestila.
 // Poti so relativne, zato deluje tudi na GitHub Pages (npr. /promet-obala/).
-const C = 'promet-obala-javno-v1';
+importScripts('config.js');
+const C = 'promet-obala-javno-v2';
+const API = (self.PROMET_API || '').replace(/\/$/, '');
 const FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
@@ -24,4 +26,18 @@ self.addEventListener('notificationclick', e => {
     const w = list.find(c => c.url.startsWith(self.registration.scope));
     return w ? w.focus().then(() => w.navigate(url)) : clients.openWindow(url);
   }));
+});
+
+// Ko telefon sam zamenja naslov za obvestila, se nova naročnina prijavi na strežnik (nastavitve ostanejo iste).
+self.addEventListener('pushsubscriptionchange', e => {
+  e.waitUntil((async () => {
+    const old = e.oldSubscription;
+    const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+    const { key } = await fetch(API + '/api/push/key').then(r => r.json());
+    const sub = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+    let settings = null;
+    if (old) settings = (await fetch(API + '/api/push/get', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: old.endpoint }) }).then(r => r.json()).catch(() => ({}))).settings;
+    await fetch(API + '/api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), settings }) });
+    if (old) await fetch(API + '/api/push/unsubscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: old.endpoint }) });
+  })().catch(() => {}));
 });
