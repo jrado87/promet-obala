@@ -77,6 +77,14 @@ header{background:var(--sea);color:#fff;padding:calc(env(safe-area-inset-top) + 
 details.long summary{cursor:pointer;color:var(--mut);padding:8px 0;font-weight:600}
 .hist li{margin:6px 0}
 
+.trial{font:600 13px Barlow,sans-serif;background:var(--l1);color:#1d1600;border-radius:6px;padding:2px 7px;vertical-align:middle}
+.sites{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:700px){.sites{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.site h3{font-size:19px;margin-bottom:4px}
+.site table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.site td{padding:5px 4px;border-top:1px solid var(--line)}
+.site td.n{text-align:right;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 #embedBox{overflow:hidden;border-radius:12px;background:var(--soft)}
 #embedInner{transform-origin:0 0}
 
@@ -122,6 +130,12 @@ footer a{color:inherit}
    <a class="btn" id="navAlt" target="_blank" rel="noopener">Pot skozi Šared in Malijo</a>
   </div>
   <div class="waze" id="waze" hidden></div>
+ </section>
+
+ <section id="meritve" aria-labelledby="hMer" hidden>
+  <h2 id="hMer">Meritve števcev <span class="trial">preizkus</span></h2>
+  <p class="mut" style="margin:-4px 0 10px">Podatki NAP se zbirajo za določitev pragov. Opozoril iz njih še ni. <span id="merAge"></span></p>
+  <div class="sites" id="sites"></div>
  </section>
 
  <section id="dogodki" aria-labelledby="hDog">
@@ -184,7 +198,7 @@ footer a{color:inherit}
 </dialog>
 
 <footer class="wrap">
- Vir dogodkov in kamer: Prometno-informacijski center za državne ceste (promet.si, DARS, DRSI). Karta kolon: Waze. Aplikacija ne meri hitrosti in ne napoveduje časa vožnje; »ni uradnih obvestil« ne pomeni, da ni kolone. Nekomercialna uporaba.
+ Vir dogodkov in kamer: Prometno-informacijski center za državne ceste (promet.si, DARS, DRSI).<span id="napCredit" hidden> Vir prometnih podatkov: NAP Slovenija (NCUP), DARS in DRSI. Podatki se uporabljajo in prikazujejo v skladu s pogoji uporabe posameznih podatkovnih zbirk in licenco CC BY-SA 4.0, kjer je ta navedena; obdelani so (združeni po smereh).</span> Karta kolon: Waze. Aplikacija ne meri hitrosti in ne napoveduje časa vožnje; »ni uradnih obvestil« ne pomeni, da ni kolone. Nekomercialna uporaba.
 </footer>
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>

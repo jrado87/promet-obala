@@ -33,7 +33,22 @@ function render() {
   $('sub').textContent = r?.text || '';
   $('tiles').innerHTML = (S.segments || []).filter(s => s.main).map(s => `<div class="tile" style="border-left-color:${s.n ? LV[s.level] : 'var(--na)'}">
     <b>${esc(s.short)}</b><div class="lv">${esc(s.onlyLong ? 'dolgotrajna dela' : s.levelTxt)}</div>${s.top ? `<small>${esc(s.top.text)}</small>` : '<small>promet.si</small>'}</div>`).join('');
-  renderCams(); renderEvents();
+  renderCams(); renderEvents(); renderCounters();
+}
+
+// ---------- Meritve števcev NAP (preizkus) ----------
+// Kode stanja števcev, kot jih navaja promet.si
+const STAT = { 0: ['ni podatka', 'var(--na)'], 1: ['normalen', 'var(--l0)'], 2: ['povečan', 'var(--l0)'], 3: ['zgoščen', 'var(--l1)'], 4: ['gost', 'var(--l2)'], 5: ['gost z zastoji', 'var(--l3)'], 6: ['ni prometa', 'var(--na)'] };
+function renderCounters() {
+  const c = S?.counters;
+  $('meritve').hidden = !c?.sites?.length;
+  $('napCredit').hidden = !c;
+  if (!c?.sites?.length) return;
+  $('merAge').textContent = `Prebrano ${ago(c.at)}.`;
+  $('sites').innerHTML = c.sites.filter(s => s.known).map(s => `<div class="card site"><h3>${esc(s.name)} <span class="mut" style="font:500 14px Barlow">${esc(s.road || '')}</span></h3><table>${s.dirs.map(d => {
+    const [t, col] = STAT[d.stat] || [d.statText || '–', 'var(--na)'];
+    return `<tr><td>${esc(d.dir || 'smer ni navedena')}</td><td class="n">${d.speed != null ? d.speed + ' km/h' : '–'}</td><td class="n">${d.count != null ? d.count + ' voz/h' : '–'}</td><td class="n">${d.occ != null ? d.occ + ' %' : ''}</td><td><span class="dot" style="background:${col}"></span>${esc(d.statText || t)}</td></tr>`;
+  }).join('')}</table></div>`).join('');
 }
 
 // ---------- Kamere ----------

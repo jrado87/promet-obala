@@ -1,7 +1,7 @@
 // Service worker: aplikacija se odpre tudi brez signala in prejema push obvestila.
 // Poti so relativne, zato deluje tudi na GitHub Pages (npr. /promet-obala/).
 importScripts('config.js');
-const C = 'promet-obala-javno-v2';
+const C = 'promet-obala-javno-v3';
 const API = (self.PROMET_API || '').replace(/\/$/, '');
 const FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
