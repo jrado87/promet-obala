@@ -144,35 +144,57 @@ async function pushInit() {
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
   const local = loadLocal();
-  if (!sub) { fillPushForm(local); setPushUi(false); return; }
+  if (!sub) {
+    fillPushForm(local); setPushUi(false);
+    if (!local) return; // obvestila na tej napravi še niso bila vklopljena
+    // Obvestila so bila vklopljena, telefon pa je naročnino izgubil
+    if (Notification.permission === 'granted') {
+      const r = await subscribeAndSave(reg, local).catch(e => ({ error: e.message }));
+      if (r.ok) { setPushUi(true); $('pushMsg').textContent = 'Telefon je izgubil naročnino; obvestila so znova vklopljena samodejno.'; }
+      else $('pushMsg').textContent = 'Telefon je izgubil naročnino in je ni bilo mogoče obnoviti. Tapni Vklopi obvestila.';
+    } else if (Notification.permission === 'denied') {
+      $('pushMsg').textContent = 'Obvestila so blokirana v nastavitvah telefona. Odpri Nastavitve → Aplikacije → Promet na Obali → Obvestila in jih dovoli, nato tapni Vklopi obvestila. Izklopi tudi »Upravljaj nerabljene aplikacije«.';
+    } else {
+      $('pushMsg').textContent = 'Telefon je odstranil dovoljenje za obvestila (npr. ker aplikacije nekaj časa ni odprl). Tapni Vklopi obvestila. V nastavitvah aplikacije izklopi »Upravljaj nerabljene aplikacije«.';
+    }
+    return;
+  }
   // Naročnina na telefonu obstaja. Napaka omrežja ob odpiranju ne pomeni, da so obvestila izklopljena.
   const r = await post('/api/push/get', { endpoint: sub.endpoint }).catch(() => ({ offline: true }));
-  if (r.settings) { saveLocal(r.settings); fillPushForm(r.settings); setPushUi(true); return; }
+  if (r.settings) { saveLocal(r.settings); try { localStorage.setItem('pushEndpoint', sub.endpoint); } catch {} fillPushForm(r.settings); setPushUi(true); return; }
   fillPushForm(local); setPushUi(true);
   if (r.offline || r.error) { $('pushMsg').textContent = 'Obvestila so vklopljena. Strežnik trenutno ne odgovarja, zato nastavitev ni bilo mogoče preveriti.'; return; }
   // Strežnik naročnine ne pozna (npr. po menjavi naslova): tiho jo prijavi znova z zadnjimi nastavitvami.
-  const again = await post('/api/push/subscribe', { sub: sub.toJSON(), settings: local || readForm() }).catch(() => ({}));
+  const again = await post('/api/push/subscribe', { sub: sub.toJSON(), settings: local || readForm(), old: lastEndpoint() }).catch(() => ({}));
   if (again.ok) saveLocal(again.settings); else { setPushUi(false); $('pushMsg').textContent = 'Obvestila je treba znova vklopiti.'; }
 }
 const saveLocal = set => { try { localStorage.setItem('pushSettings', JSON.stringify(set)); } catch {} };
+const lastEndpoint = () => { try { return localStorage.getItem('pushEndpoint'); } catch { return null; } };
+// Nova naročnina + prijava na strežnik; prejšnji naslov te naprave se pošlje, da ga strežnik pobriše.
+async function subscribeAndSave(reg, settings) {
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) { const { key } = await fetch(API + '/api/push/key').then(r => r.json()); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) }); }
+  const r = await post('/api/push/subscribe', { sub: sub.toJSON(), settings, old: lastEndpoint() });
+  if (!r.ok) throw new Error(r.error || 'strežnik ni sprejel naročnine');
+  saveLocal(r.settings);
+  try { localStorage.setItem('pushEndpoint', sub.endpoint); } catch {}
+  return r;
+}
 const loadLocal = () => { try { return JSON.parse(localStorage.getItem('pushSettings')); } catch { return null; } };
 async function pushSave(e) {
   e.preventDefault();
   try {
     if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') { $('pushMsg').textContent = 'Obvestila niso dovoljena. Dovoli jih v nastavitvah telefona ali brskalnika.'; return; }
     const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) { const { key } = await fetch(API + '/api/push/key').then(r => r.json()); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) }); }
-    const r = await post('/api/push/subscribe', { sub: sub.toJSON(), settings: readForm() });
-    if (!r.ok) throw new Error(r.error);
-    saveLocal(r.settings); fillPushForm(r.settings); setPushUi(true); $('pushMsg').textContent = 'Shranjeno. Obvestila so vklopljena na tej napravi.';
+    const r = await subscribeAndSave(reg, readForm());
+    fillPushForm(r.settings); setPushUi(true); $('pushMsg').textContent = 'Shranjeno. Obvestila so vklopljena na tej napravi.';
   } catch (err) { $('pushMsg').textContent = 'Vklop ni uspel: ' + err.message; }
 }
 async function pushCall(path) {
   const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
   if (!sub) return;
   const r = await post(path, { endpoint: sub.endpoint }).catch(() => ({}));
-  if (path.endsWith('unsubscribe')) { await sub.unsubscribe(); try { localStorage.removeItem('pushSettings'); } catch {} setPushUi(false); $('pushMsg').textContent = 'Obvestila so izklopljena.'; }
+  if (path.endsWith('unsubscribe')) { await sub.unsubscribe(); try { localStorage.removeItem('pushSettings'); localStorage.removeItem('pushEndpoint'); } catch {} setPushUi(false); $('pushMsg').textContent = 'Obvestila so izklopljena.'; }
   else $('pushMsg').textContent = r.ok ? 'Testno obvestilo je poslano.' : 'Testno obvestilo ni bilo poslano.';
 }
 
